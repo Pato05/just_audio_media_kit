@@ -54,6 +54,27 @@ class JustAudioMediaKit extends JustAudioPlatform {
   /// Path to PEM private key file for mTLS.
   static String? tlsKeyFile;
 
+  /// Custom mpv properties to apply to every player (e.g. `af` for audio
+  /// filters such as `loudnorm`/`alimiter`). Applied to existing players
+  /// immediately and to players created afterwards.
+  static final Map<String, dynamic> mpvProperties = {};
+
+  /// Sets one mpv property on all players and records it so players created
+  /// later receive it too. No-op on platforms without the native mpv backend.
+  static Future<void> setMpvProperty(String key, dynamic value) async {
+    if (value == null) {
+      mpvProperties.remove(key);
+    } else {
+      mpvProperties[key] = value;
+    }
+    for (final player in _instance?._players.values ??
+        const <MediaKitPlayer>[]) {
+      await player.setMpvProperty(key, value);
+    }
+  }
+
+  static JustAudioMediaKit? _instance;
+
   static final _logger = Logger('JustAudioMediaKit');
   final _players = HashMap<String, MediaKitPlayer>();
 
@@ -87,7 +108,8 @@ class JustAudioMediaKit extends JustAudioPlatform {
 
   /// Registers the plugin with [JustAudioPlatform]
   static void registerWith() {
-    JustAudioPlatform.instance = JustAudioMediaKit._();
+    _instance = JustAudioMediaKit._();
+    JustAudioPlatform.instance = _instance!;
   }
 
   @override

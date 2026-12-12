@@ -21,6 +21,11 @@ class MediaKitPlayer extends AudioPlayerPlatform {
   /// Completes when the player is ready
   Future<void> ready() => _readyCompleter.future;
 
+  /// Sets one mpv property on the underlying player (e.g. `af` for audio
+  /// filters). No-op on platforms without the native mpv backend.
+  Future<void> setMpvProperty(String key, dynamic value) =>
+      setProperty(_player, key, value);
+
   static final _logger = Logger('MediaKitPlayer');
 
   final _eventController = StreamController<PlaybackEventMessage>.broadcast();
@@ -68,6 +73,8 @@ class MediaKitPlayer extends AudioPlayerPlatform {
     if (JustAudioMediaKit.tlsKeyFile != null) {
       setProperty(_player, 'tls-key-file', JustAudioMediaKit.tlsKeyFile!);
     }
+    JustAudioMediaKit.mpvProperties
+        .forEach((key, value) => setProperty(_player, key, value));
 
     _streamSubscriptions = [
       _player.stream.duration.listen((duration) {
